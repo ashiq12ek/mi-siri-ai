@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mi-Siri AI | Powered by AS Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-main: #0a0a0f;
+      --bg-card: #12121a;
+      --border: #232334;
+      --accent: #6366f1;
+    }
+    html, body {
+      height: 100dvh;
+      margin: 0;
+      background-color: var(--bg-main);
+      color: #f4f4f8;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .cursor-blink {
+      display: inline-block;
+      width: 6px;
+      height: 14px;
+      background: #6366f1;
+      margin-left: 3px;
+      vertical-align: middle;
+      animation: blink 0.8s infinite;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+    pre { background: #0d0d14; border: 1px solid #232334; padding: 12px; border-radius: 10px; overflow-x: auto; font-size: 13px; margin: 8px 0; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-full bg-[#0a0a0f] text-slate-100">
+
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-[#1a1a28] border border-[#6366f1]/40 text-xs text-white shadow-lg"></div>
+
+  <header class="flex items-center justify-between px-3 py-2.5 border-b border-[#232334] bg-[#0a0a0f]/95 backdrop-blur shrink-0">
+    <div class="flex items-center gap-2.5">
+      <button id="menu-btn" type="button" class="p-2 rounded-lg hover:bg-[#1a1a28] text-slate-300">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div>
+        <div class="font-semibold text-sm tracking-tight text-white flex items-center gap-1.5">
+          <span>Mi-Siri AI</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#6366f1]/20 text-[#a5b4fc] font-medium">Fast</span>
+        </div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <select id="lang-select" class="bg-[#12121a] border border-[#232334] text-xs rounded-lg px-2 py-1.5 text-slate-200 outline-none">
+        <option value="auto">Auto (ML/EN)</option>
+        <option value="ml">Malayalam</option>
+        <option value="en">English</option>
+      </select>
+      <button id="pro-btn" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-[#6366f1] hover:bg-[#5558e6] text-white">Pro</button>
+    </div>
+  </header>
+
+  <div id="sidebar-overlay" class="fixed inset-0 bg-black/60 z-40 hidden"></div>
+  <aside id="sidebar" class="fixed top-0 left-0 h-full w-72 bg-[#12121a] border-r border-[#232334] z-50 -translate-x-full transition-transform duration-200 flex flex-col">
+    <div class="p-3 border-b border-[#232334] flex items-center justify-between">
+      <span class="font-semibold text-sm">Mi-Siri AI History</span>
+      <button id="close-sidebar" type="button" class="p-1.5 rounded-lg hover:bg-[#232334] text-slate-300">✕</button>
+    </div>
+    <div class="p-3 space-y-2">
+      <button id="new-chat-btn" type="button" class="w-full py-2 rounded-lg bg-[#6366f1] hover:bg-[#5558e6] text-xs font-medium text-white">+ New Chat</button>
+      <input id="search-history" type="text" placeholder="Search chats..." class="w-full px-3 py-1.5 rounded-lg bg-[#0a0a0f] border border-[#232334] text-xs outline-none focus:border-[#6366f1]" />
+    </div>
+    <div id="history-list" class="flex-1 overflow-y-auto px-3 space-y-1.5"></div>
+    <div class="p-3 border-t border-[#232334]">
+      <button id="clear-all-btn" type="button" class="w-full py-1.5 rounded-lg border border-red-500/30 text-red-400 hover:bg-red-500/10 text-xs">Clear All History</button>
+    </div>
+  </aside>
+
+  <main id="chat-area" class="flex-1 overflow-y-auto px-3 py-4 space-y-4">
+    <div id="welcome" class="h-full flex flex-col items-center justify-center text-center px-4">
+      <div class="w-12 h-12 rounded-2xl bg-[#6366f1]/15 border border-[#6366f1]/30 flex items-center justify-center mb-3 text-[#818cf8]">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/></svg>
+      </div>
+      <h1 class="text-lg font-semibold text-white mb-1">Mi-Siri AI</h1>
+      <p class="text-xs text-slate-400 max-w-xs mb-5">Ask anything in Malayalam, Manglish, or English. Instant, accurate responses powered by AS Studio.</p>
+      <div class="grid grid-cols-2 gap-2 w-full max-w-sm">
+        <button type="button" class="quick-prompt text-left p-2.5 rounded-xl bg-[#12121a] border border-[#232334] hover:border-[#6366f1]/50 text-xs text-slate-200">India-yil ethra states und?</button>
+        <button type="button" class="quick-prompt text-left p-2.5 rounded-xl bg-[#12121a] border border-[#232334] hover:border-[#6366f1]/50 text-xs text-slate-200">Write a Python login script</button>
+        <button type="button" class="quick-prompt text-left p-2.5 rounded-xl bg-[#12121a] border border-[#232334] hover:border-[#6366f1]/50 text-xs text-slate-200">Best business ideas 2026</button>
+        <button type="button" class="quick-prompt text-left p-2.5 rounded-xl bg-[#12121a] border border-[#232334] hover:border-[#6366f1]/50 text-xs text-slate-200">Explain AI in Malayalam</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="border-t border-[#232334] bg-[#0a0a0f] px-3 pt-2 pb-3 shrink-0">
+    <div id="mode-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2">
+      <button type="button" data-mode="chat" class="mode-pill px-3 py-1 rounded-full text-xs font-medium bg-[#6366f1] text-white shrink-0">Chat</button>
+      <button type="button" data-mode="code" class="mode-pill px-3 py-1 rounded-full text-xs font-medium bg-[#12121a] border border-[#232334] text-slate-300 shrink-0">Code</button>
+      <button type="button" data-mode="creative" class="mode-pill px-3 py-1 rounded-full text-xs font-medium bg-[#12121a] border border-[#232334] text-slate-300 shrink-0">Creative</button>
+      <button type="button" data-mode="analysis" class="mode-pill px-3 py-1 rounded-full text-xs font-medium bg-[#12121a] border border-[#232334] text-slate-300 shrink-0">Analysis</button>
+      <button type="button" data-mode="image" class="mode-pill px-3 py-1 rounded-full text-xs font-medium bg-[#12121a] border border-[#232334] text-slate-300 shrink-0">Image</button>
+      <button type="button" data-mode="video" class="mode-pill px-3 py-1 rounded-full text-xs font-medium bg-[#12121a] border border-[#232334] text-slate-300 shrink-0">Video Studio</button>
+    </div>
+
+    <div id="upload-preview" class="hidden items-center gap-2 pb-2">
+      <img id="preview-img" class="w-10 h-10 rounded-lg object-cover border border-[#232334]" />
+      <span class="text-xs text-slate-400 flex-1 truncate">Photo attached</span>
+      <button id="remove-img-btn" type="button" class="text-xs text-red-400 px-2 py-1">Remove</button>
+    </div>
+
+    <form id="chat-form" class="flex items-center gap-2 bg-[#12121a] border border-[#232334] rounded-2xl px-2 py-1.5 focus-within:border-[#6366f1]">
+      <label class="p-2 text-slate-400 hover:text-white cursor-pointer shrink-0">
+        <input id="file-input" type="file" accept="image/*" class="hidden" />
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
+      </label>
+      <input id="user-input" type="text" autocomplete="off" placeholder="Message Mi-Siri AI..." class="flex-1 bg-transparent text-[16px] text-white placeholder-slate-500 outline-none min-w-0" />
+      <button id="mic-btn" type="button" class="p-2 text-slate-400 hover:text-white shrink-0" title="Voice Input">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8"/></svg>
+      </button>
+      <button id="send-btn" type="submit" class="p-2 rounded-xl bg-[#6366f1] hover:bg-[#5558e6] text-white shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+      </button>
+      <button id="stop-btn" type="button" class="hidden p-2 rounded-xl bg-red-500 hover:bg-red-600 text-white shrink-0">
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+      </button>
+    </form>
+    <div class="text-center text-[10px] text-slate-500 mt-1.5">Powered by AS Studio</div>
+  </footer>
+
+  <div id="pro-modal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#12121a] border border-[#232334] rounded-2xl max-w-sm w-full p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h2 class="font-semibold text-white">Mi-Siri AI Pro</h2>
+        <button id="close-pro" type="button" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div class="space-y-2 text-xs text-slate-300">
+        <div class="p-3 rounded-xl bg-[#0a0a0f] border border-[#232334]"><strong>Free</strong> — Standard fast chat & basic tools</div>
+        <div class="p-3 rounded-xl bg-[#6366f1]/10 border border-[#6366f1]/40"><strong>Pro</strong> — Priority speed, Image & Video Studio</div>
+        <div class="p-3 rounded-xl bg-[#0a0a0f] border border-[#232334]"><strong>Studio</strong> — Custom API & team access</div>
+      </div>
+      <button id="waitlist-btn" type="button" class="w-full py-2 rounded-xl bg-[#6366f1] text-white text-xs font-medium">Join Early Access</button>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const chatArea = document.getElementById("chat-area");
+      const welcome = document.getElementById("welcome");
+      const chatForm = document.getElementById("chat-form");
+      const userInput = document.getElementById("user-input");
+      const sendBtn = document.getElementById("send-btn");
+      const stopBtn = document.getElementById("stop-btn");
+      const langSelect = document.getElementById("lang-select");
+      const toast = document.getElementById("toast");
+      const fileInput = document.getElementById("file-input");
+      const uploadPreview = document.getElementById("upload-preview");
+      const previewImg = document.getElementById("preview-img");
+      const removeImgBtn = document.getElementById("remove-img-btn");
+      const sidebar = document.getElementById("sidebar");
+      const sidebarOverlay = document.getElementById("sidebar-overlay");
+      const historyList = document.getElementById("history-list");
+      const searchHistory = document.getElementById("search-history");
+
+      let currentMode = "chat";
+      let attachedImageBase64 = null;
+      let attachedImageMime = "image/jpeg";
+      let abortController = null;
+      let sessions = JSON.parse(localStorage.getItem("mi_siri_sessions") || "[]");
+      let currentSessionId = Date.now().toString();
+      let currentMessages = [];
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.remove("hidden");
+        setTimeout(() => toast.classList.add("hidden"), 2500);
+      }
+
+      function formatText(text) {
+        let safe = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        safe = safe.replace(/```([\s\S]*?)```/g, "<pre><code>$1</code></pre>");
+        safe = safe.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+        safe = safe.replace(/\n/g, "<br>");
+        return safe;
+      }
+
+      function saveSession() {
+        if (!currentMessages.length) return;
+        const idx = sessions.findIndex(s => s.id === currentSessionId);
+        const title = currentMessages[0].text.slice(0, 32) || "New Chat";
+        const obj = { id: currentSessionId, title, messages: currentMessages, ts: Date.now() };
+        if (idx >= 0) sessions[idx] = obj; else sessions.unshift(obj);
+        localStorage.setItem("mi_siri_sessions", JSON.stringify(sessions.slice(0, 40)));
+        renderHistory();
+      }
+
+      function renderHistory(filter = "") {
+        historyList.innerHTML = "";
+        sessions
+          .filter(s => s.title.toLowerCase().includes(filter.toLowerCase()))
+          .forEach(s => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "w-full text-left px-3 py-2 rounded-lg text-xs text-slate-300 hover:bg-[#232334] truncate";
+            btn.textContent = s.title;
+            btn.onclick = () => {
+              currentSessionId = s.id;
+              currentMessages = s.messages || [];
+              chatArea.innerHTML = "";
+              currentMessages.forEach(m => appendMessage(m.role, m.text, m.mode, false));
+              closeSidebar();
+            };
+            historyList.appendChild(btn);
+          });
+      }
+
+      function openSidebar() { sidebar.classList.remove("-translate-x-full"); sidebarOverlay.classList.remove("hidden"); renderHistory(); }
+      function closeSidebar() { sidebar.classList.add("-translate-x-full"); sidebarOverlay.classList.add("hidden"); }
+
+      document.getElementById("menu-btn").onclick = openSidebar;
+      document.getElementById("close-sidebar").onclick = closeSidebar;
+      sidebarOverlay.onclick = closeSidebar;
+      searchHistory.oninput = e => renderHistory(e.target.value);
+
+      document.getElementById("new-chat-btn").onclick = () => {
+        currentSessionId = Date.now().toString();
+        currentMessages = [];
+        chatArea.innerHTML = "";
+        chatArea.appendChild(welcome);
+        welcome.classList.remove("hidden");
+        closeSidebar();
+      };
+
+      document.getElementById("clear-all-btn").onclick = () => {
+        sessions = [];
+        localStorage.removeItem("mi_siri_sessions");
+        renderHistory();
+        showToast("History cleared");
+      };
+
+      document.getElementById("pro-btn").onclick = () => {
+        document.getElementById("pro-modal").classList.remove("hidden");
+        document.getElementById("pro-modal").classList.add("flex");
+      };
+      document.getElementById("close-pro").onclick = () => {
+        document.getElementById("pro-modal").classList.add("hidden");
+        document.getElementById("pro-modal").classList.remove("flex");
+      };
+      document.getElementById("waitlist-btn").onclick = () => {
+        showToast("You are on the Mi-Siri AI Pro waitlist!");
+        document.getElementById("close-pro").click();
+      };
+
+      document.querySelectorAll(".mode-pill").forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll(".mode-pill").forEach(b => {
+            b.className = "mode-pill px-3 py-1 rounded-full text-xs font-medium bg-[#12121a] border border-[#232334] text-slate-300 shrink-0";
+          });
+          btn.className = "mode-pill px-3 py-1 rounded-full text-xs font-medium bg-[#6366f1] text-white shrink-0";
+          currentMode = btn.dataset.mode;
+          showToast(btn.textContent + " mode active");
+        };
+      });
+
+      document.querySelectorAll(".quick-prompt").forEach(btn => {
+        btn.onclick = () => {
+          userInput.value = btn.textContent;
+          chatForm.dispatchEvent(new Event("submit"));
+        };
+      });
+
+      fileInput.onchange = e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        attachedImageMime = file.type || "image/jpeg";
+        const reader = new FileReader();
+        reader.onload = ev => {
+          attachedImageBase64 = ev.target.result.split(",")[1];
+          previewImg.src = ev.target.result;
+          uploadPreview.classList.remove("hidden");
+          uploadPreview.classList.add("flex");
+        };
+        reader.readAsDataURL(file);
+      };
+
+      removeImgBtn.onclick = () => {
+        attachedImageBase64 = null;
+        fileInput.value = "";
+        uploadPreview.classList.add("hidden");
+        uploadPreview.classList.remove("flex");
+      };
+
+      document.getElementById("mic-btn").onclick = () => {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) return showToast("Voice input not supported in this browser");
+        const rec = new SpeechRecognition();
+        rec.lang = langSelect.value === "en" ? "en-US" : "ml-IN";
+        rec.onstart = () => showToast("Listening...");
+        rec.onresult = e => {
+          userInput.value = e.results[0][0].transcript;
+          chatForm.dispatchEvent(new Event("submit"));
+        };
+        rec.start();
+      };
+
+      function appendMessage(role, text, mode, isStreaming = false) {
+        if (welcome) welcome.classList.add("hidden");
+        const wrap = document.createElement("div");
+        wrap.className = role === "user" ? "flex justify-end" : "flex justify-start gap-2.5";
+
+        if (role === "user") {
+          const bubble = document.createElement("div");
+          bubble.className = "max-w-[85%] px-3.5 py-2.5 rounded-2xl bg-[#6366f1] text-white text-sm leading-relaxed";
+          bubble.innerHTML = formatText(text);
+          wrap.appendChild(bubble);
+        } else {
+          const card = document.createElement("div");
+          card.className = "max-w-[90%] w-full sm:w-auto px-3.5 py-3 rounded-2xl bg-[#12121a] border border-[#232334] text-sm text-slate-200 leading-relaxed";
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-4 mb-1.5">
+              <span class="text-[11px] font-semibold text-[#a5b4fc] uppercase tracking-wide">Mi-Siri AI • ${mode || currentMode}</span>
+              <button type="button" class="copy-btn text-[11px] text-slate-400 hover:text-white">Copy</button>
+            </div>
+            <div class="msg-body">${isStreaming ? '<span class="cursor-blink"></span>' : formatText(text)}</div>
+          `;
+          card.querySelector(".copy-btn").onclick = () => {
+            navigator.clipboard.writeText(card.querySelector(".msg-body").innerText);
+            showToast("Copied!");
+          };
+          wrap.appendChild(card);
+        }
+        chatArea.appendChild(wrap);
+        chatArea.scrollTop = chatArea.scrollHeight;
+        return wrap;
+      }
+
+      async function typeText(el, fullText) {
+        const words = fullText.split(" ");
+        let current = "";
+        for (let i = 0; i < words.length; i++) {
+          current += (i === 0 ? "" : " ") + words[i];
+          el.innerHTML = formatText(current) + '<span class="cursor-blink"></span>';
+          chatArea.scrollTop = chatArea.scrollHeight;
+          await new Promise(r => setTimeout(r, 14));
+        }
+        el.innerHTML = formatText(fullText);
+      }
+
+      stopBtn.onclick = () => {
+        if (abortController) abortController.abort();
+        stopBtn.classList.add("hidden");
+        sendBtn.classList.remove("hidden");
+      };
+
+      chatForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const prompt = userInput.value.trim();
+        if (!prompt && !attachedImageBase64) return;
+
+        userInput.value = "";
+        appendMessage("user", prompt || "Analyze this photo", currentMode);
+        currentMessages.push({ role: "user", text: prompt || "Analyze this photo", mode: currentMode });
+
+        const aiWrap = appendMessage("ai", "", currentMode, true);
+        const bodyEl = aiWrap.querySelector(".msg-body");
+
+        sendBtn.classList.add("hidden");
+        stopBtn.classList.remove("hidden");
+        abortController = new AbortController();
+
+        const systemInstruction = `You are Mi-Siri AI, created by AS Studio. Never mention Google, Gemini, or OpenAI. Reply instantly, clearly, and accurately in the user's language (Malayalam, Manglish, or English). Active mode: ${currentMode}.`;
+
+        const parts = [{ text: prompt || "Describe and analyze this image." }];
+        if (attachedImageBase64) {
+          parts.push({ inline_data: { mime_type: attachedImageMime, data: attachedImageBase64 } });
+          removeImgBtn.click();
+        }
+
+        const payload = {
+          system_instruction: { parts: [{ text: systemInstruction }] },
+          contents: [{ role: "user", parts }]
+        };
+
+        try {
+          const res = await fetch("/api/ai", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ model: "gemini-2.5-flash", payload }),
+            signal: abortController.signal
+          });
+
+          const rawText = await res.text();
+          let data;
+          try {
+            data = JSON.parse(rawText);
+          } catch (e) {
+            throw new Error("Server returned invalid response: " + rawText.slice(0, 120));
+          }
+          if (!res.ok) {
+            const errMsg = (typeof data.error === "string" ? data.error : data.error?.message) || data.message || "Unable to get response.";
+            throw new Error(errMsg);
+          }
+
+          const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response received.";
+          await typeText(bodyEl, reply);
+          currentMessages.push({ role: "ai", text: reply, mode: currentMode });
+          saveSession();
+        } catch (err) {
+          if (err.name === "AbortError") {
+            bodyEl.innerHTML = "<span class='text-slate-400'>Generation stopped.</span>";
+          } else {
+            bodyEl.innerHTML = `<span class="text-red-400">Error: ${err.message}</span>`;
+          }
+        } finally {
+          stopBtn.classList.add("hidden");
+          sendBtn.classList.remove("hidden");
+          abortController = null;
+        }
+      };
+    });
+  </script>
+</body>
+</html>
