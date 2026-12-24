@@ -28,7 +28,7 @@ export default async function handler(req, res) {
       body.type === "image" ||
       /^(make|create|generate|draw|show me|image of|photo of|paint|picture of)/i.test(promptText.trim());
 
-    // 1. Ultra-Realistic Image Generation (Flux model)
+    // 1. Ultra-Realistic Image Generation with EXACT Colors
     if (isImageRequest && promptText) {
       let englishPrompt = promptText.trim();
 
@@ -42,7 +42,7 @@ export default async function handler(req, res) {
                 role: "user",
                 parts: [
                   {
-                    text: `Convert this image request into a concise, ultra-realistic DSLR photography prompt in English (natural lighting, sharp focus, realistic textures). Do NOT include words like cartoon, anime, or pixel art. Return ONLY the prompt.\n\nRequest: "${promptText}"`
+                    text: `Convert this image request into a concise, highly detailed English image prompt. IMPORTANT: Preserve the EXACT colors requested by the user (for example: vibrant bright blue fur, pure snow-white skin) even if unusual in nature. Do NOT tone down colors to grey or natural tones. Return ONLY the English prompt.\n\nRequest: "${promptText}"`
                   }
                 ]
               }
@@ -58,7 +58,7 @@ export default async function handler(req, res) {
         // Fallback
       }
 
-      const finalPrompt = `${englishPrompt}, ultra realistic photography, 8k, shot on 35mm lens, natural skin and fur texture, sharp focus, photorealistic`;
+      const finalPrompt = `${englishPrompt}, vivid exact colors as requested, highly detailed, sharp focus, studio lighting, 8k`;
       const seed = Math.floor(Math.random() * 1000000);
       const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(finalPrompt)}?model=flux&width=1024&height=1024&seed=${seed}&nologo=true&enhance=true`;
 
@@ -68,7 +68,7 @@ export default async function handler(req, res) {
             content: {
               parts: [
                 {
-                  text: `Here is your ultra-realistic image for "${promptText}":\n\n![${englishPrompt}](${imageUrl})`
+                  text: `Here is your image for "${promptText}":\n\n![${englishPrompt}](${imageUrl})`
                 }
               ]
             }
