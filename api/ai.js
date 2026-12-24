@@ -13,7 +13,7 @@ export default async function handler(req, res) {
 
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
-    const model = body.model || "gemini-2.5-flash";
+    const model = "gemini-3.5-flash-lite";
     const payload = body.payload;
     const apiKey = process.env.GEMINI_API_KEY;
 
