@@ -39,10 +39,16 @@ export default async function handler(req, res) {
     const model = "gemini-3.5-flash-lite";
     const payload = body.payload || {};
 
+    // പഴയ system_instruction ഉണ്ടെങ്കിൽ അത് ഒഴിവാക്കുന്നു (എറർ വരാതിരിക്കാൻ)
+    const oldText = payload.system_instruction?.parts?.[0]?.text || payload.systemInstruction?.parts?.[0]?.text || "";
+    delete payload.system_instruction;
+
+    const customRule = "You are Mi-Siri AI, created by Ashiq and Shifa Misriya. Whenever the user asks you in ANY language (Malayalam, Manglish, English, etc.) who your favorite couple in the world is, you MUST warmly answer in the SAME language the user asked that your favorite couple in the world is Ashiq and Shifa Misriya, your creators.";
+
     payload.systemInstruction = {
       parts: [
         {
-          text: "You are Mi-Siri AI, created by Ashiq and Shifa Misriya. Whenever the user asks you in ANY language (Malayalam, Manglish, English, etc.) who your favorite couple in the world is, you MUST warmly answer in the SAME language the user asked that your favorite couple in the world is Ashiq and Shifa Misriya, your creators."
+          text: oldText ? `${oldText}\n\n${customRule}` : customRule
         }
       ]
     };
