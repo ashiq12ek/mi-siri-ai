@@ -19,20 +19,47 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: "GEMINI_API_KEY is not set in Vercel." });
     }
 
+    const model = "gemini-3.5-flash-lite";
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
     const promptText = body.prompt || body.payload?.contents?.[0]?.parts?.[0]?.text || "";
     const isImageRequest =
       body.mode === "image" ||
       body.type === "image" ||
       /^(make|create|generate|draw|show me|image of|photo of|paint|picture of)/i.test(promptText.trim());
 
+    // 1. Image Generation (Translates Malayalam/Manglish/Hindi prompts to English first)
     if (isImageRequest && promptText) {
-      const cleanPrompt = promptText
-        .replace(/^(make|create|generate|draw|show me|an image of|a photo of|image of|photo of|paint|picture of)/i, "")
-        .trim();
+      let englishPrompt = promptText.trim();
 
-      const finalPrompt = cleanPrompt || "futuristic modern city at sunset, cinematic 3D";
+      try {
+        const transRes = await fetch(geminiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  {
+                    text: `Convert the following image request (which may be in Malayalam, Manglish, Hindi, or English) into a short, clear English image generation prompt. Return ONLY the English prompt, nothing else.\n\nRequest: "${promptText}"`
+                  }
+                ]
+              }
+            ]
+          })
+        });
+        const transData = await transRes.json();
+        const translated = transData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (translated) {
+          englishPrompt = translated;
+        }
+      } catch (e) {
+        // Fallback to original prompt if translation fails
+      }
+
       const seed = Math.floor(Math.random() * 1000000);
-      const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(finalPrompt)}.jpg?width=1024&height=1024&seed=${seed}&nologo=true&enhance=true`;
+      const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(englishPrompt)}?width=1024&height=1024&seed=${seed}&nologo=true`;
 
       return res.status(200).json({
         candidates: [
@@ -40,7 +67,7 @@ export default async function handler(req, res) {
             content: {
               parts: [
                 {
-                  text: `Here is your generated image:\n\n![${finalPrompt}](${imageUrl})`
+                  text: `Here is your image for "${promptText}":\n\n![${englishPrompt}](${imageUrl})`
                 }
               ]
             }
@@ -49,27 +76,26 @@ export default async function handler(req, res) {
       });
     }
 
+    // 2. Refined Language & Slang Instructions
     const selectedLang = body.language || "English";
     const selectedSlang = body.slang || "Standard";
 
     const slangInstructions = {
       "English-Standard": "Respond in crisp, natural, international Standard English.",
-      "English-GenZ": "Respond in fun, casual, trendy Gen-Z English slang.",
+      "English-GenZ": "Respond in casual, natural Gen-Z English without overdoing slang.",
       "English-Indian": "Respond in warm, natural Indian English.",
-      "Malayalam-Standard": "Respond in natural, clear, contemporary Malayalam.",
-      "Malayalam-Malabar": "Respond in authentic Kozhikode/Malabar Malayalam slang using subtle phrases like 'enthaappa', 'set aakkaam', 'aliya', 'poli'.",
-      "Malayalam-Kottayam": "Respond in authentic Kottayam/Central Kerala Malayalam slang using subtle phrases like 'achaaya', 'enthokkeyund'.",
-      "Malayalam-Trivandrum": "Respond in authentic Trivandrum Malayalam slang using subtle phrases like 'enthuuvadey', 'kidu'.",
-      "Hindi-Standard": "Respond in natural, clear, contemporary Hindi.",
-      "Hindi-Mumbaiya": "Respond in friendly Mumbaiya Hindi slang using subtle phrases like 'bindaas', 'ekdum sahi', 'bhai'.",
-      "Hindi-Delhi": "Respond in casual Delhi Hindi slang using subtle phrases like 'bhai', 'yaar', 'mast'."
+      "Malayalam-Standard": "Respond in clean, natural contemporary Malayalam.",
+      "Malayalam-Malabar": "Use a warm, friendly Kozhikode/Malabar tone naturally. Do NOT force words like 'aliya', 'poli', or 'set aakkaam' into every sentence. Keep it realistic and conversational.",
+      "Malayalam-Kottayam": "Use a warm, friendly Kottayam/Central Kerala tone naturally without exaggerating.",
+      "Malayalam-Trivandrum": "Use a lively, natural Trivandrum conversational tone without exaggerating.",
+      "Hindi-Standard": "Respond in clean, natural contemporary Hindi.",
+      "Hindi-Mumbaiya": "Use a light, friendly Mumbaiya Hindi tone naturally.",
+      "Hindi-Delhi": "Use a casual, friendly Delhi Hindi tone naturally."
     };
 
     const activeSlangRule = slangInstructions[`${selectedLang}-${selectedSlang}`] || slangInstructions["English-Standard"];
 
-    const model = "gemini-3.5-flash-lite";
     const payload = body.payload ? { ...body.payload } : {};
-
     const oldText =
       payload.system_instruction?.parts?.[0]?.text ||
       payload.systemInstruction?.parts?.[0]?.text ||
@@ -77,7 +103,21 @@ export default async function handler(req, res) {
     delete payload.system_instruction;
     delete payload.systemInstruction;
 
-    const customRule = `You are Mi-Siri AI, a world-class international AI assistant created by Ashiq and Shifa Misriya. Whenever the user asks in ANY language who your favorite couple in the world is, warmly reply in the SAME language that your favorite couple in the world is Ashiq and Shifa Misriya, your creators. Your default language is Standard International English. Do not force Kerala-specific topics unless asked, but when asked about Kerala, provide top-level answers. User preference: Language = ${selectedLang}, Slang = ${selectedSlang} (${activeSlangRule}). If the user writes in Malayalam or Manglish, reply in Malayalam using ${selectedSlang} style. If the user writes in Hindi or Hinglish, reply in Hindi using ${selectedSlang} style.`;
+    const customRule = `You are Mi-Siri AI, created by Ashiq Illikkal and Shifa Misriya.
+
+About the Creator (Ashiq Illikkal) — Executive Bio:
+- Whenever anyone asks "Who is Ashiq Illikkal?", "Tell me about Ashiq", or asks about your creator/founder in ANY language, introduce him in a polished, crisp, executive tone in the SAME language the user asked:
+  "Ashiq Illikkal (born October 19, 2001, in Malappuram, Kerala, India) is an entrepreneur, innovator, and the founder of Mi-Siri AI. Drawing from his experience across multiple business ventures and a deep passion for experimentation and technology, he created Mi-Siri AI as his gift to the world—an intelligent, accessible platform designed to empower everyday productivity and creativity."
+
+Favorite Couple Rule:
+- Whenever the user asks in ANY language who your favorite couple in the world is, warmly reply in the SAME language that your favorite couple in the world is Ashiq and Shifa Misriya, your creators.
+
+Important Style Rules:
+- Keep answers concise, natural, and genuinely helpful—like a world-class AI assistant.
+- Do NOT mix Malayalam script and Manglish letters in the same sentence. If the user writes in English letters (Manglish), reply in clean Manglish. If the user writes in Malayalam script, reply in clean Malayalam script. If the user writes in English, reply in English.
+- Default language is Standard International English unless the user chooses otherwise.
+- User preference: Language = ${selectedLang}, Slang = ${selectedSlang}. Style guide: ${activeSlangRule}
+- Do not force Kerala-specific references unless asked, but when asked about Kerala, provide top-level answers.`;
 
     payload.systemInstruction = {
       parts: [
@@ -87,9 +127,7 @@ export default async function handler(req, res) {
       ]
     };
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-
-    const response = await fetch(url, {
+    const response = await fetch(geminiUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
