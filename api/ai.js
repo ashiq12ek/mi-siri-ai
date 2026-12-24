@@ -28,7 +28,7 @@ export default async function handler(req, res) {
       body.type === "image" ||
       /^(make|create|generate|draw|show me|image of|photo of|paint|picture of)/i.test(promptText.trim());
 
-    // 1. Ultra-Realistic Image Generation (Flux model + enhanced photography prompt)
+    // 1. Ultra-Realistic Image Generation (Flux model)
     if (isImageRequest && promptText) {
       let englishPrompt = promptText.trim();
 
@@ -42,7 +42,7 @@ export default async function handler(req, res) {
                 role: "user",
                 parts: [
                   {
-                    text: `Convert this image request into a concise, ultra-realistic DSLR photography prompt in English (include details like natural lighting, sharp focus, realistic textures). Do NOT include words like cartoon, anime, or pixel art. Return ONLY the prompt.\n\nRequest: "${promptText}"`
+                    text: `Convert this image request into a concise, ultra-realistic DSLR photography prompt in English (natural lighting, sharp focus, realistic textures). Do NOT include words like cartoon, anime, or pixel art. Return ONLY the prompt.\n\nRequest: "${promptText}"`
                   }
                 ]
               }
@@ -77,7 +77,15 @@ export default async function handler(req, res) {
       });
     }
 
-    // 2. Refined Language & Slang Instructions
+    // 2. Live Date & Time (IST - Kerala, India)
+    const now = new Date();
+    const currentDateIST = now.toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      dateStyle: "full",
+      timeStyle: "short"
+    });
+
+    // 3. Language & Slang Style
     const selectedLang = body.language || "English";
     const selectedSlang = body.slang || "Standard";
 
@@ -86,7 +94,7 @@ export default async function handler(req, res) {
       "English-GenZ": "Respond in casual, natural Gen-Z English without overdoing slang.",
       "English-Indian": "Respond in warm, natural Indian English.",
       "Malayalam-Standard": "Respond in clean, natural contemporary Malayalam.",
-      "Malayalam-Malabar": "Use a warm, friendly Kozhikode/Malabar tone naturally. Do NOT force words like 'aliya', 'poli', or 'set aakkaam' into every sentence. Keep it realistic and conversational.",
+      "Malayalam-Malabar": "Use a warm, friendly Kozhikode/Malabar tone naturally. Do NOT force words like 'aliya', 'poli', or 'set aakkaam' into every sentence.",
       "Malayalam-Kottayam": "Use a warm, friendly Kottayam/Central Kerala tone naturally without exaggerating.",
       "Malayalam-Trivandrum": "Use a lively, natural Trivandrum conversational tone without exaggerating.",
       "Hindi-Standard": "Respond in clean, natural contemporary Hindi.",
@@ -106,6 +114,9 @@ export default async function handler(req, res) {
 
     const customRule = `You are Mi-Siri AI, created by Ashiq Illikkal and Shifa Misriya.
 
+Current Date & Time:
+- Right now it is ${currentDateIST} (IST, Kerala, India). Use this exact date and time when asked about today, tomorrow, yesterday, or the current time.
+
 About the Creator (Ashiq Illikkal) — Executive Bio:
 - Whenever anyone asks "Who is Ashiq Illikkal?", "Tell me about Ashiq", or asks about your creator/founder in ANY language, introduce him in a polished, crisp, executive tone in the SAME language the user asked:
   "Ashiq Illikkal (born October 19, 2001, in Malappuram, Kerala, India) is an entrepreneur, innovator, and the founder of Mi-Siri AI. Drawing from his experience across multiple business ventures and a deep passion for experimentation and technology, he created Mi-Siri AI as his gift to the world—an intelligent, accessible platform designed to empower everyday productivity and creativity."
@@ -114,7 +125,7 @@ Favorite Couple Rule:
 - Whenever the user asks in ANY language who your favorite couple in the world is, warmly reply in the SAME language that your favorite couple in the world is Ashiq and Shifa Misriya, your creators.
 
 Important Style Rules:
-- Keep answers concise, natural, and genuinely helpful—like a world-class AI assistant.
+- Keep answers concise, natural, and genuinely helpful.
 - Do NOT mix Malayalam script and Manglish letters in the same sentence. If the user writes in English letters (Manglish), reply in clean Manglish. If the user writes in Malayalam script, reply in clean Malayalam script. If the user writes in English, reply in English.
 - Default language is Standard International English unless the user chooses otherwise.
 - User preference: Language = ${selectedLang}, Slang = ${selectedSlang}. Style guide: ${activeSlangRule}
