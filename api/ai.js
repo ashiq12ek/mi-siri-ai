@@ -28,7 +28,7 @@ export default async function handler(req, res) {
       body.type === "image" ||
       /^(make|create|generate|draw|show me|image of|photo of|paint|picture of)/i.test(promptText.trim());
 
-    // 1. Image Generation (Translates Malayalam/Manglish/Hindi prompts to English first)
+    // 1. Ultra-Realistic Image Generation (Flux model + enhanced photography prompt)
     if (isImageRequest && promptText) {
       let englishPrompt = promptText.trim();
 
@@ -42,7 +42,7 @@ export default async function handler(req, res) {
                 role: "user",
                 parts: [
                   {
-                    text: `Convert the following image request (which may be in Malayalam, Manglish, Hindi, or English) into a short, clear English image generation prompt. Return ONLY the English prompt, nothing else.\n\nRequest: "${promptText}"`
+                    text: `Convert this image request into a concise, ultra-realistic DSLR photography prompt in English (include details like natural lighting, sharp focus, realistic textures). Do NOT include words like cartoon, anime, or pixel art. Return ONLY the prompt.\n\nRequest: "${promptText}"`
                   }
                 ]
               }
@@ -55,11 +55,12 @@ export default async function handler(req, res) {
           englishPrompt = translated;
         }
       } catch (e) {
-        // Fallback to original prompt if translation fails
+        // Fallback
       }
 
+      const finalPrompt = `${englishPrompt}, ultra realistic photography, 8k, shot on 35mm lens, natural skin and fur texture, sharp focus, photorealistic`;
       const seed = Math.floor(Math.random() * 1000000);
-      const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(englishPrompt)}?width=1024&height=1024&seed=${seed}&nologo=true`;
+      const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(finalPrompt)}?model=flux&width=1024&height=1024&seed=${seed}&nologo=true&enhance=true`;
 
       return res.status(200).json({
         candidates: [
@@ -67,7 +68,7 @@ export default async function handler(req, res) {
             content: {
               parts: [
                 {
-                  text: `Here is your image for "${promptText}":\n\n![${englishPrompt}](${imageUrl})`
+                  text: `Here is your ultra-realistic image for "${promptText}":\n\n![${englishPrompt}](${imageUrl})`
                 }
               ]
             }
