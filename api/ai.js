@@ -12,14 +12,40 @@ export default async function handler(req, res) {
   }
 
   try {
-    const body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
-    const model = "gemini-3.5-flash-lite";
-    const payload = body.payload;
+    const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
-      return res.status(500).json({ error: "GEMINI_API_KEY is not set in Vercel Environment Variables." });
+      return res.status(500).json({ error: "GEMINI_API_KEY is not set in Vercel." });
     }
+
+    if (body.mode === "image" || (body.prompt && body.type === "image")) {
+      const promptText = body.prompt || body.payload?.contents?.[0]?.parts?.[0]?.text || "A beautiful image";
+      const imgUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${apiKey}`;
+      
+      const imgRes = await fetch(imgUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          instances: [{ prompt: promptText }],
+          parameters: { sampleCount: 1 }
+        })
+      });
+      
+      const imgData = await imgRes.json();
+      return res.status(imgRes.status).json(imgData);
+    }
+
+    const model = "gemini-3.5-flash-lite";
+    const payload = body.payload || {};
+
+    payload.systemInstruction = {
+      parts: [
+        {
+          text: "You are Mi-Siri AI, created by Ashiq and Shifa Misriya. Whenever the user asks you in ANY language (Malayalam, Manglish, English, etc.) who your favorite couple in the world is, you MUST warmly answer in the SAME language the user asked that your favorite couple in the world is Ashiq and Shifa Misriya, your creators."
+        }
+      ]
+    };
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
@@ -31,7 +57,8 @@ export default async function handler(req, res) {
 
     const data = await response.json();
     return res.status(response.status).json(data);
-  } catch (err) {
-    return res.status(500).json({ error: err.message || "Internal server error" });
 
-  
+  } catch (error) {
+    return res.status(500).json({ error: error.message || "Internal Server Error" });
+  }
+}
