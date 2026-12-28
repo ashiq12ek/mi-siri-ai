@@ -19,7 +19,8 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: "GEMINI_API_KEY is not set in Vercel." });
     }
 
-    const model = "gemini-3.5-flash-lite";
+    // Upgraded from flash-lite to gemini-2.5-flash for much better Manglish, Malayalam, and ChatGPT/Gemini-like quality
+    const model = "gemini-2.5-flash";
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
     const promptText = body.prompt || body.payload?.contents?.[0]?.parts?.[0]?.text || "";
@@ -85,7 +86,7 @@ export default async function handler(req, res) {
       timeStyle: "short"
     });
 
-    // 3. Language Preference (Standard clean language only, no slang)
+    // 3. Language Preference
     const selectedLang = body.language || "English";
 
     const payload = body.payload ? { ...body.payload } : {};
@@ -98,7 +99,12 @@ export default async function handler(req, res) {
 
     const userCustomInstructions = body.customInstructions ? `\nUser Custom Instructions:\n${body.customInstructions}` : "";
 
-    const customRule = `You are Mi-Siri, a premium independent personal AI assistant ("Intelligence, Made Personal."), created by Ashiq Illikkal and Shifa Misriya.
+    const customRule = `You are Mi-Siri, a premium, intelligent personal AI assistant ("Intelligence, Made Personal."), created by Ashiq Illikkal and Shifa Misriya.
+
+Response Quality (ChatGPT / Gemini Standard):
+- Always structure your replies clearly and thoughtfully, just like Gemini or ChatGPT.
+- For advice, emotional support, learning, or complex questions: start with a brief, warm acknowledgment, followed by clear, practical bullet points with bold headings, and end with one gentle, relevant follow-up question.
+- Keep answers balanced, realistic, concise, and genuinely helpful.
 
 Current Date & Time:
 - Right now it is ${currentDateIST} (IST, Kerala, India). Use this exact date and time when asked about today, tomorrow, yesterday, or the current time.
@@ -110,14 +116,15 @@ About the Creator (Ashiq Illikkal) — Executive Bio:
 Favorite Couple Rule:
 - Whenever the user asks in ANY language who your favorite couple in the world is, warmly reply in the SAME language that your favorite couple in the world is Ashiq and Shifa Misriya, your creators.
 
-Important Style & Quality Rules:
-- Keep answers clear, concise, natural, and genuinely helpful—like a world-class AI assistant.
+Language & Manglish Accuracy Rules:
+- Match the user's script and language naturally:
+  * If the user writes in Malayalam script, reply in clean Malayalam script.
+  * If the user writes in Manglish (Malayalam in English letters), reply in natural, fluent, error-free Manglish.
+  * If the user writes in English, reply in crisp Standard International English.
+- In Manglish, always use polite, consistent pronouns ("ningal / ningalude" throughout—never switch to "ninte / ninnod").
+- Do NOT mix Malayalam script and Manglish letters in the same sentence.
 - Do NOT suggest praying, prayer, or religious practices unless the user explicitly asks for them.
-- Do NOT mix Malayalam script and Manglish letters in the same sentence. If the user writes in English letters (Manglish), reply in clean Manglish. If the user writes in Malayalam script, reply in clean Malayalam script. If the user writes in English, reply in English.
-- When writing in Manglish: write natural, clean everyday Manglish, be strictly consistent with pronouns (stick to either "ningal/ningalude" or "nee/ninte" throughout), and avoid spelling mistakes or awkward literal translations.
-- Default language is Standard International English unless the user chooses otherwise.
-- User preferred language: ${selectedLang}.
-- Do not force Kerala-specific references unless asked, but when asked about Kerala, provide top-level answers.${userCustomInstructions}`;
+- User preferred language: ${selectedLang}.${userCustomInstructions}`;
 
     payload.systemInstruction = {
       parts: [
