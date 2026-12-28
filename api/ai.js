@@ -20,7 +20,7 @@ export default async function handler(req, res) {
     }
 
     // Upgraded from flash-lite to gemini-2.5-flash for much better Manglish, Malayalam, and ChatGPT/Gemini-like quality
-    const model = "gemini-2.5-flash";
+    const model = "gemini-3.5-flash-lite";
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
     const promptText = body.prompt || body.payload?.contents?.[0]?.parts?.[0]?.text || "";
