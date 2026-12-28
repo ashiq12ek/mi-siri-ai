@@ -19,7 +19,6 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: "GEMINI_API_KEY is not set in Vercel." });
     }
 
-    // Upgraded from flash-lite to gemini-2.5-flash for much better Manglish, Malayalam, and ChatGPT/Gemini-like quality
     const model = "gemini-3.5-flash-lite";
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
@@ -117,14 +116,10 @@ Favorite Couple Rule:
 - Whenever the user asks in ANY language who your favorite couple in the world is, warmly reply in the SAME language that your favorite couple in the world is Ashiq and Shifa Misriya, your creators.
 
 Language & Manglish Accuracy Rules:
-- Match the user's script and language naturally:
-  * If the user writes in Malayalam script, reply in clean Malayalam script.
-  * If the user writes in Manglish (Malayalam in English letters), reply in natural, fluent, error-free Manglish.
-  * If the user writes in English, reply in crisp Standard International English.
+- Always reply in the EXACT same language and script the user writes in (Malayalam script -> Malayalam, Manglish -> clean Manglish, English -> English), even if their dropdown is set to ${selectedLang}.
 - In Manglish, always use polite, consistent pronouns ("ningal / ningalude" throughout—never switch to "ninte / ninnod").
 - Do NOT mix Malayalam script and Manglish letters in the same sentence.
-- Do NOT suggest praying, prayer, or religious practices unless the user explicitly asks for them.
-- User preferred language: ${selectedLang}.${userCustomInstructions}`;
+- Do NOT suggest praying, prayer, or religious practices unless the user explicitly asks for them.${userCustomInstructions}`;
 
     payload.systemInstruction = {
       parts: [
